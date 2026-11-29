@@ -59,14 +59,20 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ### 3. Поднять базу данных
 
 ```bash
-docker compose up -d
+docker compose up -d --wait --wait-timeout 60 db
 ```
 
-Проверить что контейнер запустился:
+Команда ждёт готовности PostgreSQL принимать подключения (до 60 секунд).
+Проверить статус контейнера:
 
 ```bash
 docker compose ps
 ```
+
+Ожидаемый статус — `Up ... (healthy)`. Состояние `starting` означает,
+что проверка ещё не прошла, а `unhealthy` — что несколько проверок подряд
+завершились ошибкой. Подробности — в
+[CONTRIBUTING.md](CONTRIBUTING.md#проверка-готовности-postgresql).
 
 ### 4. Установить зависимости и применить миграции
 
