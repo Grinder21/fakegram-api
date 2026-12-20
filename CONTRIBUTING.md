@@ -169,12 +169,25 @@ maps при запуске Node.js. Для отладки с подключен�
 
 ## Тестирование
 
-Unit-тесты запускаются через `npm test`. Перед pull request также выполни
-`npm run typecheck`, `npm run lint`, `npm run test:cov` и `npm run build`.
-Подробности настройки и учебный пример — в [docs/testing.md](docs/testing.md).
+Для быстрой проверки без PostgreSQL запусти `npm test`. Интеграционные тесты
+сервисов (`npm run test:integration`) и HTTP-тесты (`npm run test:e2e`)
+используют отдельную базу `fakegram_e2e`. Перед каждым сценарием таблицы
+этой базы очищаются. Запускай команды последовательно.
 
-HTTP E2E-тесты запускаются отдельно: `npm run test:e2e`. Они используют настоящие
-сервисы и отдельную базу `fakegram_e2e` на существующем PostgreSQL.
+Перед pull request подготовь базу по [руководству](docs/testing.md#подготовка-базы)
+и выполни проверки из корня проекта.
+
+```bash
+npm run lint -- --no-fix
+npm run typecheck
+npm run build
+npm run test:db:deploy
+npm run test:cov:all
+```
+
+`test:cov:all` включает все три уровня. Для отчёта только по unit-тестам
+используй `npm run test:cov`. Выбор уровня и пример с фабриками есть
+в [стратегии тестирования](docs/testing.md).
 
 ## Переменные окружения
 

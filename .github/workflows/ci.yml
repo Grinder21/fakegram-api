@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# npm ci runs prisma generate via postinstall, even in the job without a database.
+env:
+  DATABASE_URL: postgresql://test:test@127.0.0.1:5432/fakegram_e2e
+
+jobs:
+  lint:
+    name: Lint, types, build and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - &setup-node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint -- --no-fix
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test:cov
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-coverage
+          path: coverage/
+
+  integration-tests:
+    needs: lint
+    runs-on: ubuntu-latest
+    services:
+      postgres: &postgres
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: fakegram_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U test -d fakegram_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --tmpfs /var/lib/postgresql
+    steps:
+      - uses: actions/checkout@v7
+      - *setup-node
+      - run: npm ci
+      - run: npm run test:db:deploy
+      - run: npm run test:integration
+
+  e2e-tests:
+    name: E2E and combined coverage
+    needs: integration-tests
+    runs-on: ubuntu-latest
+    services:
+      postgres: *postgres
+    steps:
+      - uses: actions/checkout@v7
+      - *setup-node
+      - run: npm ci
+      - run: npm run test:db:deploy
+      - run: npm run test:cov:all
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
